@@ -129,6 +129,7 @@
     if (S.view === "3d") window.VIEW3D.build();
     renderMsg();
     persist();
+    popupAlerts();
   }
 
   function renderSteps() {
@@ -159,14 +160,41 @@
     const b = S.bom.totals;
     return `<div class="kpis"><div class="kpi"><b>${b.pieces}</b><span>${t("totalLum")}</span></div><div class="kpi"><b>${(b.len / 1000).toFixed(2)} m</b><span>${t("totalLen")}</span></div><div class="kpi"><b>${b.w ? (b.est ? "≈ " : "") + b.w + " W" : "—"}</b><span>${t("totalW")}</span></div><div class="kpi"><b>${b.lm ? (b.est ? "≈ " : "") + b.lm.toLocaleString() + " lm" : "—"}</b><span>${t("totalLm")}</span></div></div>${b.est ? `<div class="sec-note">${t("estNote")}</div>` : ""}`;
   }
-  function warnings() {
-    if (!S.bom || !S.sel.type) return "";
-    let h = "";
+  // Avisos activos de la configuración. Cada uno tiene una clave estable para saber si el cliente ya lo ha aceptado.
+  function activeAlerts() {
+    if (!S.bom || !S.sel.type) return [];
+    const out = [];
     const bad = S.bom.runs.map((r, i) => (!r.ok ? i + 1 : 0)).filter(Boolean);
-    if (bad.length) h += `<div class="alert">${t("invalidRun")} (${bad.map((n) => "#" + n).join(", ")}) · ${esc(S.bom.allowed.join(" / "))} mm <br><button class="btn-link" data-act="autofix" style="margin-top:6px">${t("autofix")}</button></div>`;
-    if (S.layout && LAY.joins(S.layout) && S.sel.k && !S.bom.joinInfo) h += `<div class="alert">${t("noCorner")}</div>`;
-    else if (S.bom.joinInfo && !S.bom.joinInfo.exact && S.sel.k) h += `<div class="info">${t("joinApprox")} <b>${esc(S.bom.joinInfo.code)}</b><br>· ${S.bom.joinInfo.why.map((w) => t("why_" + w)).join("<br>· ")}</div>`;
-    return h;
+    if (bad.length) out.push({ key: "run:" + bad.join(",") + ":" + S.bom.allowed.join("/"), kind: "alert", fix: true, html: `${t("invalidRun")} (${bad.map((n) => "#" + n).join(", ")}) · ${esc(S.bom.allowed.join(" / "))} mm` });
+    if (S.layout && LAY.joins(S.layout) && S.sel.k && !S.bom.joinInfo) out.push({ key: "nojoin:" + S.join + ":" + S.sel.type + S.sel.optic + S.sel.k + S.sel.flux, kind: "alert", html: t("noCorner") });
+    else if (S.bom.joinInfo && !S.bom.joinInfo.exact && S.sel.k) out.push({ key: "approx:" + S.bom.joinInfo.code, kind: "info", html: `${t("joinApprox")} <b>${esc(S.bom.joinInfo.code)}</b><br>· ${S.bom.joinInfo.why.map((w) => t("why_" + w)).join("<br>· ")}` });
+    return out;
+  }
+  function warnings() {
+    return activeAlerts().map((a) => `<div class="${a.kind}">${a.html}${a.fix ? `<br><button class="btn-link" data-act="autofix" style="margin-top:6px">${t("autofix")}</button>` : ""}</div>`).join("");
+  }
+
+  // Ventana emergente: hay que cerrarla con el botón, así queda constancia de que el cliente ha visto el aviso.
+  const ackAlerts = new Set();
+  function popupAlerts() {
+    const act = activeAlerts();
+    const keys = new Set(act.map((a) => a.key));
+    [...ackAlerts].forEach((k) => { if (!keys.has(k)) ackAlerts.delete(k); }); // si el aviso desaparece y vuelve, se muestra otra vez
+    const modal = document.getElementById("alertModal");
+    if (modal && !modal.classList.contains("hidden")) return; // ya hay una abierta
+    const pending = act.filter((a) => !ackAlerts.has(a.key));
+    if (!pending.length || !modal) return;
+    modal.querySelector(".alert-body").innerHTML = pending.map((a) => `<div class="alert-item ${a.kind}">${a.html}</div>`).join("");
+    modal.querySelector("[data-alert-fix]").classList.toggle("hidden", !pending.some((a) => a.fix));
+    modal._keys = pending.map((a) => a.key);
+    modal.classList.remove("hidden");
+    modal.querySelector("[data-alert-ok]").focus();
+  }
+  function closeAlert(fix) {
+    const modal = document.getElementById("alertModal");
+    (modal._keys || []).forEach((k) => ackAlerts.add(k));
+    modal.classList.add("hidden");
+    if (fix) autofix();
   }
 
   // Barra de referencia al estilo de la tabla de configuración del catálogo
@@ -374,6 +402,10 @@
     $("#btLang").addEventListener("click", () => { $("#langModal").classList.remove("hidden"); markLang(); });
     document.querySelector(".lang-sw").addEventListener("click", (e) => {
       const b = e.target.closest("[data-lang]"); if (b) { window.I18N.set(b.dataset.lang); document.documentElement.lang = b.dataset.lang; update(); }
+    });
+    $("#alertModal").addEventListener("click", (e) => {
+      if (e.target.closest("[data-alert-ok]") || e.target.closest(".modal-x")) closeAlert(false);
+      else if (e.target.closest("[data-alert-fix]")) closeAlert(true);
     });
     $("#langModal").addEventListener("click", (e) => {
       if (e.target.closest(".modal-x") || e.target === $("#langModal")) $("#langModal").classList.add("hidden");

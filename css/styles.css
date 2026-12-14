@@ -217,6 +217,15 @@ table.bom input[type=checkbox] { width: 11px; height: 11px; margin: 0; vertical-
 .lang-list button { border: 0; background: none; font-size: 11px; font-weight: 700; padding: 8px 14px; border-radius: 5px; }
 .lang-list button.on { background: var(--blue); color: #fff; }
 
+.modal-alert { z-index: 60; background: rgba(40,40,40,.45); }
+.modal-alert .modal-box { max-width: 520px; width: calc(100% - 32px); }
+.modal-title.warn { background: var(--warn); }
+.alert-body { padding: 18px 20px 6px; }
+.alert-item { font-size: 13px; line-height: 1.5; margin-bottom: 12px; color: #222; }
+.alert-item.alert { border-left: 3px solid var(--warn); padding-left: 12px; }
+.alert-item.info { border-left: 3px solid var(--blue); padding-left: 12px; }
+.alert-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 6px 20px 18px; }
+.alert-actions .pill { font-size: 11px; padding: 9px 18px; }
 /* Editor 2D */
 .seg-label { cursor: text; }
 .svg-btn { cursor: pointer; }

@@ -16,6 +16,9 @@ window.FIL45_CONFIG = {
   filesBase: "https://www.lamp.es",
 
   // Página de familia en lamp.es (enlaces "Descargar todo").
+  // Dirección pública del configurador: se usa en el enlace que llega por correo a LAMP, para que funcione
+  // siempre (también si la solicitud se prueba desde un ordenador local). Cámbiala si cambia el dominio.
+  publicUrl: "https://manonidiart.github.io/fil45-configurador/",
   familyUrl: "https://www.lamp.es/es/family/fil-45_413951",
   familyPacks: {
     TECH: "/product-files/packed/by-family/413951_TECH_all__es.zip",

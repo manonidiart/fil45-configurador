@@ -26,12 +26,20 @@
   };
 
   // ---------- Persistencia y enlace para compartir ----------
-  function serialize() {
-    return btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, sv: 2, special: S.special, step: S.step, maxStep: S.maxStep, layout: S.layout, join: S.join, sel: S.sel, opts: S.opts, ral: S.ral }))));
+  // Base64 "seguro para URL" (sin +, / ni =): no se rompe en correos ni al copiar y pegar
+  function serialize(step) {
+    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, sv: 2, special: S.special, step: step || S.step, maxStep: S.maxStep, layout: S.layout, join: S.join, sel: S.sel, opts: S.opts, ral: S.ral }))));
+    return b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function shareLink() { return (C.publicUrl || location.origin + location.pathname) + "#c=" + serialize("summary"); }
+  function b64decode(str) {
+    let s = decodeURIComponent(String(str)).trim().replace(/[^A-Za-z0-9_\-+\/=]/g, "").replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    return decodeURIComponent(escape(atob(s)));
   }
   function restore(str) {
     try {
-      const o = JSON.parse(decodeURIComponent(escape(atob(str))));
+      const o = JSON.parse(b64decode(str));
       if (o.v !== 1) return false;
       Object.assign(S, { step: o.step, maxStep: o.maxStep, layout: o.layout, join: o.join || "corner", sel: o.sel || {}, opts: Object.assign(S.opts, o.opts || {}, { emergency: 0, sensor: 0, pushdim: 0 }), ral: o.ral || "", special: o.sv === 2 && o.special ? o.special : "min" });
       return true;
@@ -476,7 +484,7 @@
       "Teléfono": data.phone, email: data.email, "Dirección": [data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", "),
       "Mensaje": data.message, "Idioma del cliente": window.I18N.lang.toUpperCase(),
       "Resumen": `Longitud total: ${S.bom.totals.len} mm · Luminarias: ${S.bom.totals.pieces} · Potencia: ${S.bom.totals.w} W · Flujo: ${S.bom.totals.lm} lm`,
-      "Referencias": lines, "Enlace a la configuración": location.href
+      "Referencias": lines, "Enlace a la configuración": shareLink()
     };
     Object.entries(fields).forEach(([k, v]) => fd.append(k, v == null ? "" : v));
     const w3 = !!C.offerAccessKey;
@@ -516,7 +524,7 @@
       S.offerStatus = ok ? "sent" : "failed";
       if (!ok) { // plan B: abrir el correo del cliente con el resumen
         const lines = S.bom.lines.map((l) => `${l.qty} x ${l.code} - ${l.desc}`).join("\n");
-        const body = `${data.message}\n\n${t("project")}: ${data.project}\n${data.name} ${data.surname} · ${data.company} · ${data.profession}\n${data.phone} · ${data.email}\n${[data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", ")}\n\n${lines}\n\n${location.href}`;
+        const body = `${data.message}\n\n${t("project")}: ${data.project}\n${data.name} ${data.surname} · ${data.company} · ${data.profession}\n${data.phone} · ${data.email}\n${[data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", ")}\n\n${lines}\n\n${shareLink()}`;
         location.href = `mailto:${C.offerEmail}?subject=${encodeURIComponent(t("mailSubject") + " - " + data.project)}&body=${encodeURIComponent(body)}`;
       }
     }
@@ -541,7 +549,7 @@
     window.VIEW3D.init($("#view3d"), ctx);
     bind();
     update();
-    window.FIL45_APP = { state: S, reset() { try { localStorage.removeItem("fil45.state"); } catch (e) {} location.hash = ""; location.reload(); } };
+    window.FIL45_APP = { state: S, shareLink, reset() { try { localStorage.removeItem("fil45.state"); } catch (e) {} location.hash = ""; location.reload(); } };
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

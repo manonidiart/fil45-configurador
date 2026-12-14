@@ -345,7 +345,10 @@
       `<div class="sec-title">${t("packAll")}</div><div class="dl-actions">${Object.entries(P2).map(([k, u]) => `<a class="pill" href="${C.filesBase + u}" target="_blank" rel="noopener">${({ TECH: t("packTech"), INS: t("packIns"), CAD: "DWG", IES: "IES", ELU: "LDT", BIM: "BIM" })[k]}</a>`).join("")}</div>`;
   }
   function offerHTML() {
-    if (S.offerSent) return `<div class="form-ok">${C.offerEmail ? t("offerOk") : t("offerOkNoMail")}</div>`;
+    if (S.offerSent) {
+      const k = S.offerStatus === "sent" ? "offerOk" : S.offerStatus === "failed" ? "offerFail" : "offerOkNoMail";
+      return `<div class="form-ok ${S.offerStatus === "failed" ? "fail" : ""}">${t(k).replace("{email}", esc(C.offerEmail))}</div>`;
+    }
     const c = S.contact;
     const f = (k, req = true, type = "text") => `<input name="${k}" type="${type}" placeholder="${t(k)}${req ? "*" : ""}" ${req ? "required" : ""} value="${esc(c[k] || "")}">`;
     return `<form class="form" id="offerForm" novalidate>
@@ -462,19 +465,52 @@
     });
     update();
   }
+  // Envía la solicitud a LAMP (FormSubmit) con el PDF adjunto. Devuelve true si se ha enviado.
+  async function sendOffer(data, pdfInfo) {
+    const fd = new FormData();
+    const lines = S.bom.lines.map((l) => `${l.qty} x ${l.code} - ${l.desc}`).join("\n");
+    // Etiquetas fijas en castellano: el correo lo lee personal de LAMP, sea cual sea el idioma del cliente
+    const fields = {
+      _subject: `Solicitud de oferta FIL 45 - ${data.project}`, _template: "table", _captcha: "false",
+      "Proyecto": data.project, "Nombre": `${data.name} ${data.surname}`, "Empresa": data.company, "Profesión": data.profession,
+      "Teléfono": data.phone, email: data.email, "Dirección": [data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", "),
+      "Mensaje": data.message, "Idioma del cliente": window.I18N.lang.toUpperCase(),
+      "Resumen": `Longitud total: ${S.bom.totals.len} mm · Luminarias: ${S.bom.totals.pieces} · Potencia: ${S.bom.totals.w} W · Flujo: ${S.bom.totals.lm} lm`,
+      "Referencias": lines, "Enlace a la configuración": location.href
+    };
+    Object.entries(fields).forEach(([k, v]) => fd.append(k, v == null ? "" : v));
+    const post = async (withPdf) => {
+      const f2 = new FormData(); for (const [k, v] of fd.entries()) f2.append(k, v);
+      if (withPdf && pdfInfo && pdfInfo.blob) f2.append("attachment", pdfInfo.blob, pdfInfo.name);
+      const r = await fetch(C.offerEndpoint + encodeURIComponent(C.offerEmail), { method: "POST", headers: { Accept: "application/json" }, body: f2 });
+      const j = await r.json().catch(() => ({}));
+      return r.ok && (j.success === true || j.success === "true");
+    };
+    try { if (await post(true)) return true; } catch (e) { /* reintento sin adjunto */ }
+    try { return await post(false); } catch (e) { return false; }
+  }
   async function onSubmit(e) {
     e.preventDefault();
     const f = e.target;
     [...f.elements].forEach((x) => x.classList && x.classList.add("touched"));
     if (!f.checkValidity()) { f.reportValidity(); return; }
+    if (S.sending) return;
     const data = Object.fromEntries(new FormData(f).entries());
     S.contact = data;
-    await window.EXPORTS.pdf(S, data);
+    const btn = f.querySelector(".submit"); if (btn) { btn.disabled = true; btn.textContent = t("offerSending"); }
+    S.sending = true;
+    const info = await window.EXPORTS.pdf(S, data, { returnBlob: true });
+    S.offerStatus = "local";
     if (C.offerEmail) {
-      const lines = S.bom.lines.map((l) => `${l.qty} x ${l.code} - ${l.desc}`).join("\n");
-      const body = `${data.message}\n\n${t("project")}: ${data.project}\n${data.name} ${data.surname} · ${data.company} · ${data.profession}\n${data.phone} · ${data.email}\n${[data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", ")}\n\n${lines}\n\n${location.href}`;
-      location.href = `mailto:${C.offerEmail}?subject=${encodeURIComponent(t("mailSubject") + " - " + data.project)}&body=${encodeURIComponent(body)}`;
+      const ok = await sendOffer(data, info && info.blob ? info : null);
+      S.offerStatus = ok ? "sent" : "failed";
+      if (!ok) { // plan B: abrir el correo del cliente con el resumen
+        const lines = S.bom.lines.map((l) => `${l.qty} x ${l.code} - ${l.desc}`).join("\n");
+        const body = `${data.message}\n\n${t("project")}: ${data.project}\n${data.name} ${data.surname} · ${data.company} · ${data.profession}\n${data.phone} · ${data.email}\n${[data.address, data.zip, data.city, data.province, data.country].filter(Boolean).join(", ")}\n\n${lines}\n\n${location.href}`;
+        location.href = `mailto:${C.offerEmail}?subject=${encodeURIComponent(t("mailSubject") + " - " + data.project)}&body=${encodeURIComponent(body)}`;
+      }
     }
+    S.sending = false;
     S.offerSent = true;
     renderPanel();
   }

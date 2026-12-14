@@ -66,7 +66,7 @@
   }
 
   // ---------- PDF del proyecto ----------
-  async function pdf(st, contact) {
+  async function pdf(st, contact, opts) {
     if (!window.jspdf) { alert(t("pdfFail")); return null; }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -121,6 +121,7 @@
     doc.text(doc.splitTextToSize(note, 182), M, Math.min(y, 285));
     const name = `FIL45_${(contact && contact.project ? contact.project : t("projectFile")).replace(/[^\w-]+/g, "_")}_${fileStamp()}.pdf`;
     if (window.__FIL45_TEST__) return doc.output();
+    if (opts && opts.returnBlob) { doc.save(name); return { name, blob: doc.output("blob") }; }
     doc.save(name);
     return name;
   }

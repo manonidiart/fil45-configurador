@@ -206,6 +206,7 @@ table.bom input[type=checkbox] { width: 11px; height: 11px; margin: 0; vertical-
 .form .privacy { grid-column: 1 / -1; font-size: 9px; display: flex; gap: 6px; align-items: center; }
 .form .privacy a { color: var(--blue); }
 .form .submit { grid-column: 2; justify-self: end; }
+.form-ok.fail { border-left-color: var(--warn); }
 .form-ok { font-size: 11px; background: #fff; border-left: 3px solid var(--blue); padding: 10px 12px; line-height: 1.5; }
 
 /* Modal */

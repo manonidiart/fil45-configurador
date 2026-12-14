@@ -1,9 +1,12 @@
 /* Configuración general del configurador Fil 45.
    Cambia aquí el correo que recibe las solicitudes de oferta y las URL base de LAMP. */
 window.FIL45_CONFIG = {
-  // Dirección a la que se envía la solicitud de oferta (se abre el cliente de correo con el resumen
-  // y se descarga el PDF del proyecto para adjuntarlo). Déjala vacía para que el botón solo genere el PDF.
-  offerEmail: "",
+  // Dirección que recibe las solicitudes de oferta. El formulario las envía automáticamente (con el PDF
+  // adjunto) a través del servicio FormSubmit. La primera vez, FormSubmit manda a esta dirección un correo
+  // de activación que hay que confirmar. Déjala vacía para que el botón solo genere el PDF.
+  offerEmail: "manon_idiart@lamp.es",
+  // Servicio de envío (sin servidor propio). Tras activarlo, FormSubmit da un alias para no mostrar el correo.
+  offerEndpoint: "https://formsubmit.co/ajax/",
 
   // Base de los archivos de producto de LAMP (fichas, IES, LDT, BIM, instrucciones).
   filesBase: "https://www.lamp.es",

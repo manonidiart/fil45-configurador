@@ -10,7 +10,7 @@ window.FIL45_CONFIG = {
   // Alternativa recomendada si FormSubmit no responde: Web3Forms (gratis). La persona que recibe los correos
   // pone su email en https://web3forms.com, recibe una "access key" y se pega aquí. Si está rellena, se usa
   // Web3Forms en lugar de FormSubmit. La clave es pública por diseño (solo permite enviar a ese correo).
-  offerAccessKey: "",
+  offerAccessKey: "e95e4f7f-76fe-4756-bd8c-81420148f715",
 
   // Base de los archivos de producto de LAMP (fichas, IES, LDT, BIM, instrucciones).
   filesBase: "https://www.lamp.es",

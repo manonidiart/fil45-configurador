@@ -495,8 +495,9 @@
         return r.ok && (j.success === true || j.success === "true");
       } finally { clearTimeout(timer); }
     };
-    try { if (await post(true, 15000)) return true; } catch (e) { /* reintento sin adjunto */ }
-    try { return await post(false, 10000); } catch (e) { return false; }
+    // Web3Forms (plan gratuito) no admite adjuntos: se envía directamente sin PDF
+    if (!w3) { try { if (await post(true, 15000)) return true; } catch (e) { /* reintento sin adjunto */ } }
+    try { return await post(false, 12000); } catch (e) { return false; }
   }
   async function onSubmit(e) {
     e.preventDefault();

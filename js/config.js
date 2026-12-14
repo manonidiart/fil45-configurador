@@ -7,6 +7,10 @@ window.FIL45_CONFIG = {
   offerEmail: "manon_idiart@lamp.es",
   // Servicio de envío (sin servidor propio). Tras activarlo, FormSubmit da un alias para no mostrar el correo.
   offerEndpoint: "https://formsubmit.co/ajax/",
+  // Alternativa recomendada si FormSubmit no responde: Web3Forms (gratis). La persona que recibe los correos
+  // pone su email en https://web3forms.com, recibe una "access key" y se pega aquí. Si está rellena, se usa
+  // Web3Forms en lugar de FormSubmit. La clave es pública por diseño (solo permite enviar a ese correo).
+  offerAccessKey: "",
 
   // Base de los archivos de producto de LAMP (fichas, IES, LDT, BIM, instrucciones).
   filesBase: "https://www.lamp.es",

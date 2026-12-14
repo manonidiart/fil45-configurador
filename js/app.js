@@ -479,15 +479,24 @@
       "Referencias": lines, "Enlace a la configuración": location.href
     };
     Object.entries(fields).forEach(([k, v]) => fd.append(k, v == null ? "" : v));
-    const post = async (withPdf) => {
+    const w3 = !!C.offerAccessKey;
+    if (w3) { // Web3Forms: otros nombres para asunto, remitente y clave
+      fd.delete("_subject"); fd.delete("_template"); fd.delete("_captcha");
+      fd.append("subject", fields._subject); fd.append("from_name", `${data.name} ${data.surname}`); fd.append("access_key", C.offerAccessKey);
+    }
+    const url = w3 ? "https://api.web3forms.com/submit" : C.offerEndpoint + encodeURIComponent(C.offerEmail);
+    const post = async (withPdf, ms) => {
       const f2 = new FormData(); for (const [k, v] of fd.entries()) f2.append(k, v);
       if (withPdf && pdfInfo && pdfInfo.blob) f2.append("attachment", pdfInfo.blob, pdfInfo.name);
-      const r = await fetch(C.offerEndpoint + encodeURIComponent(C.offerEmail), { method: "POST", headers: { Accept: "application/json" }, body: f2 });
-      const j = await r.json().catch(() => ({}));
-      return r.ok && (j.success === true || j.success === "true");
+      const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), ms); // nunca se queda colgado
+      try {
+        const r = await fetch(url, { method: "POST", headers: { Accept: "application/json" }, body: f2, signal: ctl.signal });
+        const j = await r.json().catch(() => ({}));
+        return r.ok && (j.success === true || j.success === "true");
+      } finally { clearTimeout(timer); }
     };
-    try { if (await post(true)) return true; } catch (e) { /* reintento sin adjunto */ }
-    try { return await post(false); } catch (e) { return false; }
+    try { if (await post(true, 15000)) return true; } catch (e) { /* reintento sin adjunto */ }
+    try { return await post(false, 10000); } catch (e) { return false; }
   }
   async function onSubmit(e) {
     e.preventDefault();
